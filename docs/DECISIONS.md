@@ -68,3 +68,9 @@ Decisions made while implementing [PRD.md](PRD.md).
 ## D-013: E2E browser verification boundary
 - **Decision:** Keep a Playwright smoke test in the repository, but do not claim a pass when Chromium cannot launch in the local unsupported Alpine container.
 - **Why:** Browser dependencies and the live stack are runtime requirements; test code is retained for CI or a supported Ubuntu host.
+
+## D-014: Integration-test infrastructure isolation
+- **Date:** 2026-12-22
+- **Context:** CI integration tests need database cleanup privileges, valid email addresses, and predictable rate-limit behavior across unrelated auth-flow tests.
+- **Decision:** Truncate test tables using the schema-owner connection, use deliverable email domains in fixtures, and override the app's rate limiter with `NoopRateLimiter` in the shared integration client. Keep rate-limit behavior covered by focused tests.
+- **Why:** The test harness should not require production roles or external email-domain exceptions, and incidental rate limits should not make functional integration tests order-dependent.
