@@ -40,19 +40,21 @@ async def _login(
 async def test_register_login_me_and_refresh_reuse_revokes_family(
     client: httpx.AsyncClient,
 ) -> None:
-    bad = await _register(client, org_name="Bad", email="bad@a.test", gstin="27AAPFU0939F1ZW")
+    bad = await _register(
+        client, org_name="Bad", email="bad@a.example.com", gstin="27AAPFU0939F1ZW"
+    )
     assert bad.status_code == 422
     assert bad.json()["code"] == "VALIDATION_FAILED"
 
-    reg = await _register(client, org_name="Org Alpha", email="admin@alpha.test")
-    assert reg.status_code == 201
+    reg = await _register(client, org_name="Org Alpha", email="admin@alpha.example.com")
+    assert reg.status_code == 201, reg.text
     assert reg.json()["role"] == "admin"
 
-    dup = await _register(client, org_name="Org Alpha 2", email="ADMIN@alpha.test")
+    dup = await _register(client, org_name="Org Alpha 2", email="ADMIN@alpha.example.com")
     assert dup.status_code == 409
     assert dup.json()["code"] == "EMAIL_TAKEN"
 
-    login_resp, csrf = await _login(client, "admin@alpha.test")
+    login_resp, csrf = await _login(client, "admin@alpha.example.com")
     assert login_resp.status_code == 200
     assert csrf
 
@@ -86,14 +88,14 @@ async def test_register_login_me_and_refresh_reuse_revokes_family(
 
 
 async def test_lockout_after_five_failed_logins(client: httpx.AsyncClient) -> None:
-    await _register(client, org_name="Lock Org", email="lock@org.test")
+    await _register(client, org_name="Lock Org", email="lock@org.example.com")
     for _ in range(5):
-        resp, _ = await _login(client, "lock@org.test", password="WrongPassword123!")
+        resp, _ = await _login(client, "lock@org.example.com", password="WrongPassword123!")
         assert resp.status_code == 401
         assert resp.json()["code"] == "INVALID_CREDENTIALS"
 
     # Even the correct password fails while locked.
-    locked, _ = await _login(client, "lock@org.test", password=STRONG_PW)
+    locked, _ = await _login(client, "lock@org.example.com", password=STRONG_PW)
     assert locked.status_code == 401
     assert locked.json()["code"] == "INVALID_CREDENTIALS"
 
@@ -102,15 +104,15 @@ async def test_invite_roles_last_admin_and_cross_tenant_isolation(
     client: httpx.AsyncClient,
     fake_email: FakeEmailAdapter,
 ) -> None:
-    await _register(client, org_name="Org One", email="admin1@one.test")
-    await _register(client, org_name="Org Two", email="admin2@two.test")
+    await _register(client, org_name="Org One", email="admin1@one.example.com")
+    await _register(client, org_name="Org Two", email="admin2@two.example.com")
 
     # Log in as Org Two admin to grab their ID.
-    login_two, _ = await _login(client, "admin2@two.test")
+    login_two, _ = await _login(client, "admin2@two.example.com")
     org_two_admin_id = login_two.json()["id"]
 
     # Log in as Org One admin.
-    login_one, csrf = await _login(client, "admin1@one.test")
+    login_one, csrf = await _login(client, "admin1@one.example.com")
     org_one_admin_id = login_one.json()["id"]
 
     # Cross-tenant PATCH returns 404 NOT_FOUND.
@@ -135,7 +137,7 @@ async def test_invite_roles_last_admin_and_cross_tenant_isolation(
     inv = await client.post(
         "/api/v1/users/invites",
         headers={"X-CSRF-Token": csrf},
-        json={"email": "rev@one.test", "role": "reviewer"},
+        json={"email": "rev@one.example.com", "role": "reviewer"},
     )
     assert inv.status_code == 201
     assert len(fake_email.sent) == 1
@@ -162,7 +164,7 @@ async def test_invite_roles_last_admin_and_cross_tenant_isolation(
     assert len(users_resp.json()["items"]) == 2
 
     # Reviewer cannot access admin routes.
-    _, rev_csrf = await _login(client, "rev@one.test")
+    _, rev_csrf = await _login(client, "rev@one.example.com")
     forbidden = await client.get("/api/v1/users")
     assert forbidden.status_code == 403
     assert forbidden.json()["code"] == "FORBIDDEN"
@@ -178,14 +180,18 @@ async def test_password_reset_flow(
     client: httpx.AsyncClient,
     fake_email: FakeEmailAdapter,
 ) -> None:
-    await _register(client, org_name="Reset Org", email="user@reset.test")
+    await _register(client, org_name="Reset Org", email="user@reset.example.com")
 
     # Unknown email still returns 202 and sends nothing.
-    unknown = await client.post("/api/v1/auth/password-reset", json={"email": "missing@reset.test"})
+    unknown = await client.post(
+        "/api/v1/auth/password-reset", json={"email": "missing@reset.example.com"}
+    )
     assert unknown.status_code == 202
     assert len(fake_email.sent) == 0
 
-    known = await client.post("/api/v1/auth/password-reset", json={"email": "user@reset.test"})
+    known = await client.post(
+        "/api/v1/auth/password-reset", json={"email": "user@reset.example.com"}
+    )
     assert known.status_code == 202
     assert len(fake_email.sent) == 1
     token = fake_email.sent[0].action_url.rsplit("/", 1)[1]
@@ -196,7 +202,9 @@ async def test_password_reset_flow(
     )
     assert confirm.status_code == 204
 
-    old_login, _ = await _login(client, "user@reset.test", password=STRONG_PW)
+    old_login, _ = await _login(client, "user@reset.example.com", password=STRONG_PW)
     assert old_login.status_code == 401
-    new_login, _ = await _login(client, "user@reset.test", password="BrandNewStrongPassword!1")
+    new_login, _ = await _login(
+        client, "user@reset.example.com", password="BrandNewStrongPassword!1"
+    )
     assert new_login.status_code == 200

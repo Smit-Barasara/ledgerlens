@@ -47,7 +47,7 @@ def test_duplicate_claim_and_expired_lease_recovery(
         conn.execute(
             text(
                 "INSERT INTO users (id, org_id, name, email, password_hash, role) "
-                "VALUES (:u, :o, 'U', 'u@t.test', 'h', 'admin')"
+                "VALUES (:u, :o, 'U', 'u@t.example.com', 'h', 'admin')"
             ),
             {"u": user_id, "o": org_id},
         )

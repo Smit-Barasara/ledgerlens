@@ -17,6 +17,7 @@ from app.adapters.email import FakeEmailAdapter
 from app.auth.dependencies import get_email_adapter
 from app.core.config import Settings, get_settings
 from app.core.db import _ensure_rls_listener, get_db
+from app.core.ratelimit import NoopRateLimiter, get_rate_limiter
 from app.main import create_app
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -96,17 +97,21 @@ def sync_system_engine(pg_urls: dict[str, str]) -> Iterator[Engine]:
 
 
 @pytest.fixture()
-def clean_db(sync_system_engine: Engine) -> Iterator[None]:
-    """Truncate tables between tests using ll_system."""
-    with sync_system_engine.begin() as conn:
-        conn.execute(
-            text(
-                "TRUNCATE TABLE exports, audit_events, validation_results, line_items, "
-                "invoices, extraction_attempts, documents, password_resets, invites, "
-                "refresh_tokens, users, organisations CASCADE;"
+def clean_db(pg_urls: dict[str, str]) -> Iterator[None]:
+    """Truncate test tables as their owner between tests."""
+    engine = create_engine(pg_urls["owner"], pool_pre_ping=True)
+    try:
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "TRUNCATE TABLE exports, audit_events, validation_results, line_items, "
+                    "invoices, extraction_attempts, documents, password_resets, invites, "
+                    "refresh_tokens, users, organisations CASCADE;"
+                )
             )
-        )
-    yield
+        yield
+    finally:
+        engine.dispose()
 
 
 @pytest.fixture()
@@ -138,6 +143,7 @@ async def client(
     app.dependency_overrides[get_settings] = lambda: test_settings
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_email_adapter] = lambda: fake_email
+    app.dependency_overrides[get_rate_limiter] = NoopRateLimiter
 
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as ac:

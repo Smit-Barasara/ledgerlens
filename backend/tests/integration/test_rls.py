@@ -37,8 +37,8 @@ def test_rls_blocks_without_context_and_isolates_orgs(
         conn.execute(
             text(
                 "INSERT INTO users (id, org_id, name, email, password_hash, role) VALUES "
-                "(:ua, :oa, 'A', 'a@a.test', 'hash', 'admin'), "
-                "(:ub, :ob, 'B', 'b@b.test', 'hash', 'admin')"
+                "(:ua, :oa, 'A', 'a@a.example.com', 'hash', 'admin'), "
+                "(:ub, :ob, 'B', 'b@b.example.com', 'hash', 'admin')"
             ),
             {"ua": user_a, "oa": org_a, "ub": user_b, "ob": org_b},
         )
