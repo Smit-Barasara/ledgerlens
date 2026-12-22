@@ -1,0 +1,15 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Placeholder deploy workflow
+        run: |
+          echo "Configure registry credentials, AWS SSM target, and .env.prod before enabling automated deploy."
+          echo "Steps: build & push images -> alembic upgrade head -> compose up -d -> probe /api/v1/health/ready -> rollback images on failure."
