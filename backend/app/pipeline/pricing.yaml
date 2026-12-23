@@ -1,6 +1,9 @@
-# Official Anthropic API pricing (USD per 1M tokens)
-# Checked: 2026-12-21
+# Official API pricing (USD per 1M tokens)
+# Anthropic checked: 2026-12-21; Groq checked: 2026-12-22.
 models:
+  qwen/qwen3.8-27b:
+    input_per_mtok: "0.80"
+    output_per_mtok: "4.00"
   claude-haiku-5-5:
     input_per_mtok: "0.10"
     output_per_mtok: "0.50"

@@ -43,9 +43,12 @@ class Settings(BaseSettings):
     aws_region: str = "ap-south-1"
 
     anthropic_api_key: str = ""
-    extractor: Literal["fake", "claude"] = "fake"
+    groq_api_key: str = ""
+    extractor: Literal["fake", "claude", "groq"] = "fake"
     model_primary: str = "claude-haiku-5-5"
     model_escalation: str = "claude-sonnet-5-5"
+    groq_model_primary: str = "qwen/qwen3.8-27b"
+    groq_model_escalation: str = "qwen/qwen3.8-27b"
 
     daily_model_budget_usd: Decimal = Field(default=Decimal("2.00"), ge=Decimal("0"))
     daily_document_limit: int = Field(default=100, ge=1)
@@ -57,6 +60,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production_safety(self) -> "Settings":
+        if self.extractor == "groq" and not self.groq_api_key.strip():
+            raise ValueError("GROQ_API_KEY must be configured when EXTRACTOR=groq.")
         if self.app_env == "production":
             errors: list[str] = []
             if self.jwt_secret == LOCAL_DEFAULT_JWT_SECRET:
@@ -76,6 +81,26 @@ class Settings(BaseSettings):
             if errors:
                 raise ValueError("Unsafe production configuration: " + " ".join(errors))
         return self
+
+    @property
+    def extraction_provider(self) -> str:
+        return {"fake": "fake", "claude": "anthropic", "groq": "groq"}[self.extractor]
+
+    @property
+    def extraction_model_primary(self) -> str:
+        if self.extractor == "fake":
+            return "fake"
+        if self.extractor == "groq":
+            return self.groq_model_primary
+        return self.model_primary
+
+    @property
+    def extraction_model_escalation(self) -> str:
+        if self.extractor == "fake":
+            return "fake"
+        if self.extractor == "groq":
+            return self.groq_model_escalation
+        return self.model_escalation
 
 
 @lru_cache(maxsize=1)

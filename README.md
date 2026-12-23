@@ -19,7 +19,7 @@ flowchart LR
   W --> DB
   W --> S
   W --> OCR[pdfplumber / PaddleOCR]
-  W --> LLM[Claude API / Fake]
+  W --> LLM[Claude API / Groq API / Fake]
   W -->|publish status| R
   R -->|subscribe| A
   A -->|SSE| B
@@ -36,7 +36,7 @@ docker compose --env-file .env.example up --build -d
 # 2. Run Alembic migrations as ll_owner
 docker compose --env-file .env.example exec api alembic upgrade head
 
-# 3. Seed demo organisation (admin@demo.local / LedgerLensDemoAdmin!1)
+# 3. Seed demo organisation (admin@demo.example.com / LedgerLensDemoAdmin!1)
 docker compose --env-file .env.example exec api python -m app.scripts.seed
 
 # 4. Verify readiness
@@ -50,7 +50,7 @@ For the same setup in one command, use `make setup`. Host ports can be changed w
 
 ## Demo Walkthrough
 
-1. Sign in as `admin@demo.local` / `LedgerLensDemoAdmin!1` (or register a new org with valid GSTIN `27AAPFU0939F1ZV`).
+1. Sign in as `admin@demo.example.com` / `LedgerLensDemoAdmin!1` (or register a new org with valid GSTIN `27AAPFU0939F1ZV`).
 2. Upload a PDF/JPG/PNG invoice on `/documents` (up to 10 MB, 5 pages). Status updates arrive live via SSE.
 3. Click the document to open `/documents/:id` — inspect side-by-side preview, field flags, and V0–V11 validation issues.
 4. Edit a field and press `Ctrl+S` (re-runs all rules with optimistic locking).
@@ -78,7 +78,13 @@ pnpm build
 pnpm generate:api
 
 # Synthetic evaluation (regex baseline — free)
-python -m evals.run --mode regex
+uv run --project backend python -m evals.run --mode regex
+
+# Optional Groq evaluation (paid; set GROQ_API_KEY in local .env first)
+uv run --project backend python -m evals.run --mode groq --split holdout --limit 5 --allow-paid
+
+# Compare with the application's one-step repair attempt (may call Groq twice per invoice)
+uv run --project backend python -m evals.run --mode groq-escalated --split holdout --limit 5 --allow-paid
 
 # Load test (requires k6)
 k6 run load/k6.js
@@ -86,7 +92,8 @@ k6 run load/k6.js
 
 ## Evaluation Note & Known Limitations
 
-- **No accuracy numbers are claimed yet** — run `python -m evals.run --mode regex` locally to generate your baseline report in `evals/reports/`. Paid Claude runs require explicit `--allow-paid` and an `ANTHROPIC_API_KEY`.
+- **No accuracy numbers are claimed yet** — run `uv run --project backend python -m evals.run --mode regex` locally to generate your baseline report in `evals/reports/`. Groq runs require `GROQ_API_KEY`, an explicit positive `--limit`, and `--allow-paid`. The configured Qwen vision model is currently a preview; images are sent for at most three pages, and later pages need extractable text.
+- To use Groq in the web app, put `EXTRACTOR=groq` and `GROQ_API_KEY=...` in the ignored root `.env`, then run `docker compose --env-file .env.example up --build -d --force-recreate api worker`. Keep the key out of `.env.example` and source control.
 - Synthetic invoice results do **not** prove real-world accuracy.
 - Single-EC2 production topology (`infra/terraform/`) is a single point of failure (documented intentionally for portfolio cost control).
-- See [docs/PRD_AUDIT.md](docs/PRD_AUDIT.md) for the complete requirement-by-requirement checklist, [docs/DECISIONS.md](docs/DECISIONS.md) for architecture decisions, and [docs/RUNBOOK.md](docs/RUNBOOK.md) for operations procedures.
+- See [docs/RUNBOOK.md](docs/RUNBOOK.md) for operations procedures and [docs/EVALUATION.md](docs/EVALUATION.md) for evaluation guidance.

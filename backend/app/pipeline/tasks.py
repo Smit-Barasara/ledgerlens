@@ -17,7 +17,7 @@ from app.core.logging import (
 )
 from app.pipeline.budget import RedisBudgetController
 from app.pipeline.extractor import build_extractor
-from app.pipeline.ocr import FakeOcrEngine, PaddleOcrEngine
+from app.pipeline.ocr import FakeOcrEngine, OcrEngine, PaddleOcrEngine, VisionOcrEngine
 from app.pipeline.orchestrator import run_processing_pipeline
 from app.pipeline.sweeper import purge_expired_files, sweep_stuck_documents
 
@@ -71,7 +71,13 @@ def process_document(
     try:
         storage = build_storage_adapter(cfg)
         extractor = build_extractor(cfg)
-        ocr_engine = FakeOcrEngine() if cfg.extractor == "fake" else PaddleOcrEngine()
+        ocr_engine: OcrEngine
+        if cfg.extractor == "fake":
+            ocr_engine = FakeOcrEngine()
+        elif cfg.extractor == "groq":
+            ocr_engine = VisionOcrEngine()
+        else:
+            ocr_engine = PaddleOcrEngine()
         doc_uuid = uuid.UUID(document_id)
         org_uuid = uuid.UUID(org_id)
         with sync_app_session(org_uuid) as session:

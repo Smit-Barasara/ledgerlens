@@ -1,4 +1,4 @@
-"""Evaluation scorer per docs/PRD.md section 16."""
+"""Evaluation scorer for the synthetic GST invoice dataset."""
 
 from dataclasses import dataclass
 from decimal import Decimal

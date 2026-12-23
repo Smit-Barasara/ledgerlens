@@ -25,6 +25,13 @@ class FakeOcrEngine:
         return OcrResult(text=self._canned_text, words=[])
 
 
+class VisionOcrEngine:
+    """Defer OCR to the vision model, which receives the page image directly."""
+
+    def extract(self, png_bytes: bytes) -> OcrResult:
+        return OcrResult(text="", words=[])
+
+
 class PaddleOcrEngine:
     """Lazy-loading PaddleOCR engine (optional dependency)."""
 

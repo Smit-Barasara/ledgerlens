@@ -1,4 +1,4 @@
-"""Normalisation per docs/PRD.md section 10.5. Never repairs look-alike characters."""
+"""Invoice normalisation. Never repairs look-alike characters."""
 
 import re
 from datetime import date

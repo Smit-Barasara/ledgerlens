@@ -9,6 +9,24 @@ def test_local_defaults_allowed() -> None:
     assert settings.extractor == "fake"
     assert settings.model_primary == "claude-haiku-5-5"
     assert settings.model_escalation == "claude-sonnet-5-5"
+    assert settings.extraction_model_primary == "fake"
+
+
+def test_groq_provider_uses_its_own_model_settings() -> None:
+    settings = Settings(
+        extractor="groq",
+        groq_api_key="test-key",
+        groq_model_primary="qwen/qwen3.8-27b",
+        groq_model_escalation="qwen/qwen3.8-27b",
+    )
+    assert settings.extraction_provider == "groq"
+    assert settings.extraction_model_primary == "qwen/qwen3.8-27b"
+    assert settings.extraction_model_escalation == "qwen/qwen3.8-27b"
+
+
+def test_groq_provider_requires_an_api_key() -> None:
+    with pytest.raises(ValidationError, match="GROQ_API_KEY must be configured"):
+        Settings(extractor="groq")
 
 
 def test_production_rejects_unsafe_defaults() -> None:

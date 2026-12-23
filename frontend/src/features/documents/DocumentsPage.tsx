@@ -71,7 +71,7 @@ export function DocumentsPage() {
     const notices: Array<{ name: string; ok: boolean; msg: string }> = [];
     const csrf = readCsrfCookie();
 
-    // At most 3 concurrent uploads per docs/PRD.md section 6.1.
+    // Limit concurrent uploads to avoid saturating the API.
     let idx = 0;
     const workers = Array.from({ length: Math.min(3, files.length) }, async () => {
       while (idx < files.length) {

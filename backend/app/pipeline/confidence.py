@@ -1,4 +1,4 @@
-"""Field flags per docs/PRD.md section 10.6."""
+"""Field-confidence flags."""
 
 import re
 from datetime import date

@@ -1,4 +1,4 @@
-"""Indian GST state codes mapping per official GST portal & docs/PRD.md."""
+"""Indian GST state codes mapping."""
 
 GST_STATE_CODES: dict[str, str] = {
     "01": "Jammu and Kashmir",

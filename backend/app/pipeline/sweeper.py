@@ -85,7 +85,7 @@ def purge_expired_files(
     storage: StorageAdapter,
     now: datetime | None = None,
 ) -> int:
-    """Purge raw files older than 180 days per docs/PRD.md section 13."""
+    """Purge raw files older than 180 days."""
     cutoff = (now or datetime.now(UTC)) - timedelta(days=RETENTION_DAYS)
     rows = session.execute(
         select(Document.id, Document.storage_key).where(

@@ -1,4 +1,4 @@
-"""Processing pipeline orchestrator implementing docs/PRD.md section 6.2."""
+"""Invoice processing pipeline orchestrator."""
 
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -265,10 +265,23 @@ def run_processing_pipeline(
     org_gstin = org.gstin
 
     # Step 2: Check budget before spending. Budget blocks do NOT consume an attempt.
-    primary_model = settings.model_primary if settings.extractor != "fake" else "fake"
+    primary_model = settings.extraction_model_primary
     reserved_micro: int | None = 0
     if budget is not None and primary_model != "fake":
-        reserved_micro = budget.reserve(primary_model, doc.page_count)
+        try:
+            reserved_micro = budget.reserve(primary_model, doc.page_count)
+        except ValueError:
+            logger.error("pipeline.model_pricing_missing", model=primary_model)
+            return _requeue_or_fail(
+                session,
+                org_id=org_id,
+                document_id=document_id,
+                lease_token=lease_token,
+                attempts=attempts,
+                error_code="MODEL_PRICING_MISSING",
+                retryable=False,
+                redis_url=settings.redis_url,
+            )
         if reserved_micro is None:
             return _requeue_or_fail(
                 session,
@@ -356,7 +369,7 @@ def run_processing_pipeline(
             org_id=org_id,
             document_id=document_id,
             sequence=attempts,
-            provider="anthropic" if settings.extractor != "fake" else "fake",
+            provider=settings.extraction_provider,
             model=primary_model,
             prompt_version="extract_v1",
             raw_output=None,
@@ -420,10 +433,14 @@ def run_processing_pipeline(
     if should_escalate and renew_lease(
         session, org_id=org_id, document_id=document_id, lease_token=lease_token
     ):
-        esc_model = settings.model_escalation if settings.extractor != "fake" else "fake"
+        esc_model = settings.extraction_model_escalation
         esc_reserved: int | None = 0
         if budget is not None and esc_model != "fake":
-            esc_reserved = budget.reserve(esc_model, doc.page_count)
+            try:
+                esc_reserved = budget.reserve(esc_model, doc.page_count)
+            except ValueError:
+                logger.error("pipeline.escalation_pricing_missing", model=esc_model)
+                esc_reserved = None
         if esc_reserved is not None:
             failure_notes = (
                 [f"{i.rule_id}: {i.message}" for i in issues1 if i.severity == "error"]

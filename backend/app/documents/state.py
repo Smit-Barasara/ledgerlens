@@ -1,4 +1,4 @@
-"""Document state machine per docs/PRD.md section 7."""
+"""Document processing state machine."""
 
 from enum import StrEnum
 

@@ -68,8 +68,9 @@ def calculate_cost_usd(
     pricing_map: dict[str, ModelPricing] | None = None,
 ) -> Decimal:
     prices = pricing_map if pricing_map is not None else load_pricing()
-    rate = prices.get(model) or prices.get("fake")
-    assert rate is not None
+    rate = prices.get(model)
+    if rate is None:
+        raise ValueError(f"No pricing configured for model {model!r}.")
     in_price = rate.input_per_mtok
     out_price = rate.output_per_mtok
     if (
@@ -104,11 +105,11 @@ class RedisBudgetController:
 
     def reserve(self, model: str, page_count: int, utc_now: datetime | None = None) -> int | None:
         """Reserve estimated micro-USD. Returns reserved micro-USD or None if over cap."""
-        if (
-            model == "fake"
-            or self._pricing.get(model, ModelPricing(Decimal("0"), Decimal("0"))).input_per_mtok
-            == 0
-        ):
+        if model == "fake":
+            return 0
+        if model not in self._pricing:
+            raise ValueError(f"No pricing configured for model {model!r}.")
+        if self._pricing[model].input_per_mtok == 0 and self._pricing[model].output_per_mtok == 0:
             return 0
         estimate_micro = int(self.estimate_max_cost_usd(model, page_count) * MICRO_USD)
         key = budget_key(utc_now)

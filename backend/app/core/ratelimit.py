@@ -1,4 +1,4 @@
-"""Redis-backed fixed-window rate limiter (docs/PRD.md section 13)."""
+"""Redis-backed fixed-window rate limiter."""
 
 import time
 from functools import lru_cache

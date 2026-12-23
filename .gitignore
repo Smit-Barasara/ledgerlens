@@ -13,6 +13,7 @@ __pycache__/
 .ruff_cache/
 htmlcov/
 .coverage
+backend/celerybeat-schedule*
 
 # Node / Frontend
 node_modules/

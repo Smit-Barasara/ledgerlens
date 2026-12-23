@@ -1,4 +1,4 @@
-"""Pure GST validation rules V0-V11 per docs/PRD.md section 11."""
+"""Pure GST validation rules V0-V11."""
 
 import re
 from collections.abc import Callable

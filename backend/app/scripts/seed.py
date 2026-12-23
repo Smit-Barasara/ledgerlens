@@ -3,6 +3,8 @@
 import asyncio
 import uuid
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.audit.service import record_audit_event
 from app.auth import repository as auth_repo
 from app.core.config import get_settings
@@ -14,10 +16,36 @@ from app.models import Organisation, User
 logger = get_logger(__name__)
 
 DEMO_USERS = [
-    ("Admin User", "admin@demo.local", "admin", "LedgerLensDemoAdmin!1"),
-    ("Reviewer User", "reviewer@demo.local", "reviewer", "LedgerLensDemoReview!1"),
-    ("Viewer User", "viewer@demo.local", "viewer", "LedgerLensDemoView!1"),
+    ("Admin User", "admin@demo.example.com", "admin", "LedgerLensDemoAdmin!1"),
+    ("Reviewer User", "reviewer@demo.example.com", "reviewer", "LedgerLensDemoReview!1"),
+    ("Viewer User", "viewer@demo.example.com", "viewer", "LedgerLensDemoView!1"),
 ]
+LEGACY_DEMO_EMAILS = (
+    "admin@demo.local",
+    "reviewer@demo.local",
+    "viewer@demo.local",
+)
+
+
+async def _migrate_legacy_demo_users(session: AsyncSession) -> bool:
+    legacy_admin = await auth_repo.get_user_by_email(session, LEGACY_DEMO_EMAILS[0])
+    if legacy_admin is None:
+        return False
+
+    updates = []
+    for (_, email, _, _), legacy_email in zip(DEMO_USERS, LEGACY_DEMO_EMAILS, strict=True):
+        user = await auth_repo.get_user_by_email(session, legacy_email)
+        if user is None:
+            continue
+        if await auth_repo.get_user_by_email(session, email) is not None:
+            raise RuntimeError(f"Cannot migrate demo account: {email} is already in use.")
+        updates.append((user, email))
+
+    for user, email in updates:
+        user.email = email
+    await session.commit()
+    logger.info("seed.migrated_legacy_demo_users", count=len(updates))
+    return True
 
 
 async def seed() -> None:
@@ -30,6 +58,9 @@ async def seed() -> None:
         existing_admin = await auth_repo.get_user_by_email(session, DEMO_USERS[0][1])
         if existing_admin is not None:
             logger.info("seed.skipped_already_exists")
+            return
+
+        if await _migrate_legacy_demo_users(session):
             return
 
         org_id = uuid.uuid4()

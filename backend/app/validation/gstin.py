@@ -1,4 +1,4 @@
-"""Pure Indian GSTIN validation per docs/PRD.md section 11."""
+"""Pure Indian GSTIN validation."""
 
 import re
 

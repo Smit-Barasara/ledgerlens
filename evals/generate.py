@@ -1,4 +1,4 @@
-"""Synthetic GST invoice dataset generator per docs/PRD.md section 16."""
+"""Synthetic GST invoice dataset generator."""
 
 import argparse
 import io

@@ -1,4 +1,4 @@
--- Create the three least-privilege roles required by docs/PRD.md section 8.
+-- Create the three least-privilege PostgreSQL roles.
 -- Passwords here are strictly for local Docker Compose development.
 -- Production must create roles with rotated secrets outside this script.
 
